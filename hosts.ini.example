@@ -2,8 +2,8 @@
 # Copy to hosts.ini and edit for your environment
 #
 # Usage:
-#   ansible-playbook playbooks/nftables.yaml
-#   ansible-playbook playbooks/nftables.yaml -e HOSTS=<pattern>
+#   uv run ansible-playbook playbooks/nftables.yaml
+#   uv run ansible-playbook playbooks/nftables.yaml -e HOSTS=<pattern>
 
 # nftables: hosts that receive the firewall ruleset from playbooks/nftables.yaml.
 # Supported systems: Debian family (Debian, Ubuntu), RedHat family (Fedora, Rocky Linux).

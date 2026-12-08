@@ -20,7 +20,8 @@ Supports Debian family (Debian, Ubuntu) and RedHat family (Fedora, Rocky Linux).
 .
 ├── ansible.cfg.example              # Ansible config sample
 ├── hosts.ini.example                # inventory sample
-├── requirements.txt                 # Python dependencies
+├── pyproject.toml                   # project metadata and dependencies
+├── uv.lock                          # locked dependency versions
 ├── playbooks/
 │   └── nftables.yaml                # entry playbook
 ├── group_vars/
@@ -42,8 +43,8 @@ Supports Debian family (Debian, Ubuntu) and RedHat family (Fedora, Rocky Linux).
 ## Quick start
 
 ```bash
-# 1. Install dependencies
-pip install -r requirements.txt
+# 1. Install dependencies into .venv
+uv sync
 
 # 2. Create local config
 cp ansible.cfg.example ansible.cfg
@@ -55,17 +56,19 @@ cp group_vars/nftables/main.yml.example group_vars/nftables/main.yml
 #    which must include the Ansible control node itself
 
 # 5. Syntax check and dry run
-ansible-playbook playbooks/nftables.yaml --syntax-check
-ansible-playbook playbooks/nftables.yaml --check --diff
+uv run ansible-playbook playbooks/nftables.yaml --syntax-check
+uv run ansible-playbook playbooks/nftables.yaml --check --diff
 
 # 6. Apply
-ansible-playbook playbooks/nftables.yaml
+uv run ansible-playbook playbooks/nftables.yaml
 
 # Target a subset of hosts
-ansible-playbook playbooks/nftables.yaml -e HOSTS=web01
+uv run ansible-playbook playbooks/nftables.yaml -e HOSTS=web01
 ```
 
 Run from the repository root: `ansible.cfg` sets `roles_path = roles`, which is what lets the playbook find `roles/nftables`.
+
+`uv run` executes inside the project virtualenv, so no manual activation is needed. Add dependencies to `pyproject.toml` and re-run `uv lock`; `uv.lock` is committed so every checkout resolves to the same versions.
 
 ## Read this first: SSH sources
 
