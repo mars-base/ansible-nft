@@ -9,7 +9,7 @@
 # Supported systems: Debian family (Debian, Ubuntu), RedHat family (Fedora, Rocky Linux).
 # Copy group_vars/nftables/main.yml.example to group_vars/nftables/main.yml first.
 #
-# ansible_connection=local 表示在本机执行，不需要 SSH
+# ansible_connection=local runs on the control node itself, no SSH needed
 [nftables]
 # local ansible_host=127.0.0.1 ansible_connection=local
 # node1 ansible_host=192.168.1.10 ansible_user=root ansible_ssh_private_key_file=~/.ssh/id_rsa
