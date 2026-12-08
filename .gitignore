@@ -1,0 +1,26 @@
+# Local configuration - copy the .example files and edit
+hosts.ini
+ansible.cfg
+
+# Live variable values (IP ranges, ports) - keep out of the repository
+group_vars/nftables/main.yml
+
+# Sensitive configuration - use Ansible Vault instead
+host_vars/*/secrets.yaml
+
+# Ansible runtime artifacts
+*.retry
+var/ansible.log
+var/facts/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Editors / tooling
+.claude/
+.idea/
+.vscode/

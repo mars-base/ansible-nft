@@ -1,0 +1,12 @@
+# Inventory for playbooks/nftables.yaml
+# Copy this file to hosts.ini and edit for your environment.
+#
+# Usage:
+#   ansible-playbook playbooks/nftables.yaml
+#   ansible-playbook playbooks/nftables.yaml -e HOSTS=<pattern>
+
+# nftables: hosts that receive the firewall ruleset from playbooks/nftables.yaml.
+# Supported systems: Debian family (Debian, Ubuntu), RedHat family (Fedora, Rocky Linux).
+# Copy group_vars/nftables/main.yml.example to group_vars/nftables/main.yml first.
+[nftables]
+# node1 ansible_host=192.168.1.10 ansible_user=root ansible_ssh_private_key_file=~/.ssh/id_rsa
