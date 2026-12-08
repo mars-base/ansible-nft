@@ -87,6 +87,13 @@ On RedHat family, stop and mask firewalld when it is installed; default `true`. 
     sudo nft flush chain inet _filter switch
     sudo nft add rule inet _filter switch counter jump deny
 
+  The chain is empty by default, and an empty chain returns to the caller, so
+  it is transparent until a rule is added. Only traffic that jumps to `switch`
+  is affected: a rule must reference it (`tcp dport 9000 counter jump switch`)
+  for the two commands above to have any effect. The toggle is runtime-only —
+  it lives in the live ruleset, not in `/etc/nftables.conf`, so a reload or the
+  next role run restores the empty chain.
+
 ## Example
 
 ```yaml
@@ -100,6 +107,9 @@ nftables_sets:
   - name: cloud_inner
     subnet:
       - "10.5.0.0/16"
+  - name: blocklist
+    subnet:
+      - "203.0.113.0/24"
 
 nftables_rules:
   # custom firewall rules
@@ -107,6 +117,16 @@ nftables_rules:
     rules:
       - ip saddr $cloud_inner counter jump nolimit
       - tcp dport 50001-50999 counter jump nolimit
+      # rate limit: must precede the accept rule for the same port
+      - tcp dport 8080 limit rate over 100/second counter jump deny
+      - tcp dport 8080 counter jump nolimit
+      - ip saddr $blocklist counter jump logging_and_drop
+      - tcp dport 9000 counter jump switch
+  # forwarded traffic; FORWARD defaults to drop, so accept the return path
+  - chain: filter_forward
+    rules:
+      - ct state established,related counter jump nolimit
+      - ip saddr $cloud_inner ip daddr 192.168.1.0/24 counter jump nolimit
   # dnat port 52001 to 192.168.1.2:8080
   - chain: nat_prerouting
     rules:
@@ -115,3 +135,7 @@ nftables_rules:
     rules:
       - ip daddr 192.168.1.2 tcp dport 8080 counter masquerade
 ```
+
+A jump to `nolimit` or `deny` is terminal, so a rate-limit or blocklist rule placed after an accept rule for the same port is never reached.
+
+More examples for every supported chain are in `group_vars/nftables/main.yml.example`.

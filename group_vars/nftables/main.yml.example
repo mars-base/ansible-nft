@@ -3,11 +3,15 @@
 # Copy this file to main.yml (gitignored) and fill in live values.
 
 # Named address sets. Entries are IPv4 CIDRs or individual addresses (a /32
-# is implied).
+# is implied). Reference them in nftables_rules as $name. A rule that
+# references a set which is not defined here is skipped.
 nftables_sets:
   - name: trusted
     subnet:
       - 192.168.0.0/16
+  - name: blocklist
+    subnet:
+      - 203.0.113.0/24
 
 # Sources allowed to establish host SSH connections. At least one entry is
 # required unless nftables_ssh_allow_all is true; the role refuses to apply an
@@ -44,8 +48,78 @@ net_postrouting_default_policy: accept
 # filter_default, filter_forward, nat_prerouting, nat_postrouting. SSH is
 # handled in the template before these rules, so adding an SSH rule here
 # cannot bypass nftables_ssh_sources. A rule that references an undefined set
-# is skipped. Example: allow HTTP on 8080 from the trusted intranet.
+# is skipped.
+#
+# Three built-in chains are available as jump targets:
+#   nolimit - accept and count
+#   deny    - drop and count
+#   switch  - empty chain, used as a runtime kill switch
+#
+# Rule order matters: a jump to nolimit or deny is terminal, so a
+# rate-limit or blocklist rule must come before the accept rule for the
+# same port, otherwise it is never reached.
 nftables_rules:
+  # ---- inbound traffic to this host (chain filter_default) ----
   - chain: filter_default
     rules:
-      - ip saddr $trusted tcp dport 8080 counter jump nolimit  # HTTP example
+      # allow a service from a named set only
+      - ip saddr $trusted tcp dport 8080 counter jump nolimit
+
+      # allow a service from anywhere
+      - tcp dport { 80, 443 } counter jump nolimit
+
+      # allow UDP (WireGuard)
+      - udp dport 51820 counter jump nolimit
+
+      # allow a port range
+      - tcp dport 50001-50999 counter jump nolimit
+
+      # allow a service on one specific destination address only
+      - ip daddr 10.0.0.5 tcp dport 9100 counter jump nolimit
+
+      # rate limit a service: the limit rule must precede the accept rule
+      - tcp dport 8080 limit rate over 100/second counter jump deny
+      - tcp dport 8080 counter jump nolimit
+
+      # drop and log a blocklist (logging_and_drop rate limits the log)
+      - ip saddr $blocklist counter jump logging_and_drop
+
+      # route a service through the kill switch
+      - tcp dport 9000 counter jump switch
+
+  # ---- forwarded traffic between networks (chain filter_forward) ----
+  # The FORWARD chain default policy is filter_forward_default_policy (drop),
+  # so add an explicit accept for the return path of any flow you allow.
+  - chain: filter_forward
+    rules:
+      - ct state established,related counter jump nolimit
+      - ip saddr $trusted ip daddr 192.168.1.0/24 counter jump nolimit
+      - iifname "vmbr0" oifname "vmbr1" counter jump nolimit
+      - ip daddr 10.9.0.0/16 counter jump deny
+
+  # ---- DNAT / port forwarding (chain nat_prerouting) ----
+  - chain: nat_prerouting
+    rules:
+      # forward one port to an internal host
+      - tcp dport 52001 counter dnat ip to 192.168.1.2:8080
+
+      # forward a port, restricted to a named source set
+      - ip saddr $trusted tcp dport 52002 counter dnat ip to 192.168.1.3:22
+
+      # forward a port range to one host
+      - tcp dport 30000-30100 counter dnat ip to 192.168.1.2
+
+      # redirect to a different local port
+      - tcp dport 8080 counter redirect to :9090
+
+  # ---- SNAT / masquerade (chain nat_postrouting) ----
+  - chain: nat_postrouting
+    rules:
+      # masquerade traffic to a DNAT target behind it
+      - ip daddr 192.168.1.2 tcp dport 8080 counter masquerade
+
+      # masquerade a whole subnet leaving one interface
+      - ip saddr 192.168.1.0/24 oifname "eth0" counter masquerade
+
+      # SNAT to a fixed public address instead of the interface address
+      - ip saddr 192.168.1.0/24 oifname "eth0" counter snat ip to 203.0.113.10

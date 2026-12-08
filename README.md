@@ -112,19 +112,43 @@ nftables_sets:
   - name: cloud_inner
     subnet:
       - "10.5.0.0/16"
+  - name: blocklist
+    subnet:
+      - "203.0.113.0/24"
 
 nftables_rules:
+  # inbound to this host
   - chain: filter_default
     rules:
       - ip saddr $cloud_inner counter jump nolimit
       - tcp dport 50001-50999 counter jump nolimit
+      # rate limit: the limit rule must precede the accept rule
+      - tcp dport 8080 limit rate over 100/second counter jump deny
+      - tcp dport 8080 counter jump nolimit
+      - ip saddr $blocklist counter jump logging_and_drop
+      - tcp dport 9000 counter jump switch   # kill switch
+
+  # forwarded traffic; FORWARD defaults to drop, so accept the return path
+  - chain: filter_forward
+    rules:
+      - ct state established,related counter jump nolimit
+      - ip saddr $cloud_inner ip daddr 192.168.1.0/24 counter jump nolimit
+
+  # DNAT / port forwarding
   - chain: nat_prerouting
     rules:
       - tcp dport 52001 counter dnat ip to 192.168.1.2:8080
+
+  # SNAT / masquerade
   - chain: nat_postrouting
     rules:
       - ip daddr 192.168.1.2 tcp dport 8080 counter masquerade
+      - ip saddr 192.168.1.0/24 oifname "eth0" counter masquerade
 ```
+
+Rule order matters: a jump to `nolimit` or `deny` is terminal, so a rate-limit or blocklist rule must come before the accept rule for the same port, otherwise it is never reached.
+
+More examples for every supported chain are in [`group_vars/nftables/main.yml.example`](group_vars/nftables/main.yml.example).
 
 ## Kill switch
 
@@ -136,6 +160,17 @@ sudo nft add rule inet _filter switch counter jump deny
 # Release
 sudo nft flush chain inet _filter switch
 ```
+
+Only traffic that jumps to `switch` is affected, so a rule has to reference it first:
+
+```yaml
+nftables_rules:
+  - chain: filter_default
+    rules:
+      - tcp dport 9000 counter jump switch
+```
+
+The toggle lives in the live ruleset, not in `/etc/nftables.conf`, so a reload or the next role run restores the empty chain.
 
 ## License
 
