@@ -22,6 +22,10 @@ Supports Debian family (Debian, Ubuntu) and RedHat family (Fedora, Rocky Linux).
 ├── hosts.ini.example                # inventory sample
 ├── pyproject.toml                   # project metadata and dependencies
 ├── uv.lock                          # locked dependency versions
+├── examples/                        # reference rulesets (documentation only)
+│   ├── nftables_rules_full.yml      # every supported chain and jump target
+│   ├── port_forwarding.yml          # DNAT + masquerade + FORWARD accept
+│   └── kill_switch.yml              # runtime switch chain usage
 ├── playbooks/
 │   └── nftables.yaml                # entry playbook
 ├── group_vars/
@@ -148,7 +152,13 @@ nftables_rules:
 
 Rule order matters: a jump to `nolimit` or `deny` is terminal, so a rate-limit or blocklist rule must come before the accept rule for the same port, otherwise it is never reached.
 
-More examples for every supported chain are in [`group_vars/nftables/main.yml.example`](group_vars/nftables/main.yml.example).
+More examples are in [`examples/`](examples):
+
+| File | Covers |
+|---|---|
+| [`nftables_rules_full.yml`](examples/nftables_rules_full.yml) | Every supported chain and jump target: named sets, port ranges, single destination, rate limiting, blocklist, DNAT, redirect, masquerade, SNAT |
+| [`port_forwarding.yml`](examples/port_forwarding.yml) | A complete port forward: DNAT + masquerade + the FORWARD accept that the default drop policy requires |
+| [`kill_switch.yml`](examples/kill_switch.yml) | Wiring services to the `switch` chain so they can be cut at runtime |
 
 ## Kill switch
 

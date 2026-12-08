@@ -1,0 +1,32 @@
+---
+# Kill switch: cut a service at runtime without editing the config.
+#
+# The template ships an empty `switch` chain. An empty chain returns to its
+# caller, so it is transparent until a rule is added:
+#
+#   sudo nft add rule inet _filter switch counter jump deny   # block
+#   sudo nft flush chain inet _filter switch                  # release
+#
+# Only traffic that jumps to `switch` is affected, so a rule has to
+# reference it first — that is what the nftables_rules entry below does.
+# The toggle lives in the live ruleset, not in /etc/nftables.conf, so a
+# reload or the next role run restores the empty chain.
+#
+# Established connections survive because the template accepts
+# established,related traffic in before_input before any of this runs.
+
+nftables_sets: []
+
+nftables_ssh_sources:
+  - 192.168.0.0/16
+
+nftables_rules:
+  - chain: filter_default
+    rules:
+      # this service can be cut at runtime with the two commands above
+      - tcp dport 9000 counter jump switch
+
+      # group several services behind one switch chain by jumping to it
+      # from each rule; flushing the chain releases all of them at once
+      - tcp dport 9001 counter jump switch
+      - tcp dport 9002 counter jump switch

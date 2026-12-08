@@ -1,0 +1,48 @@
+---
+# Port forwarding: expose an internal service on a public port.
+#
+# Forwarding needs three things to work together:
+#   1. DNAT in nat_prerouting rewrites the destination
+#   2. masquerade in nat_postrouting handles the return path
+#   3. an accept in filter_forward, because FORWARD defaults to drop
+#
+# Copy the relevant parts into group_vars/nftables/main.yml and adapt the
+# addresses. The internal host needs its default route pointing back at this
+# gateway, otherwise replies never reach the client.
+
+nftables_sets: []
+
+nftables_ssh_sources:
+  - 192.168.0.0/16
+
+filter_forward_default_policy: drop
+
+nftables_rules:
+  # public port 52001 -> 192.168.1.2:8080
+  - chain: nat_prerouting
+    rules:
+      - tcp dport 52001 counter dnat ip to 192.168.1.2:8080
+
+  - chain: nat_postrouting
+    rules:
+      - ip daddr 192.168.1.2 tcp dport 8080 counter masquerade
+
+  - chain: filter_forward
+    rules:
+      # return path for the forwarded flow
+      - ct state established,related counter jump nolimit
+      # the forwarded flow itself
+      - ip daddr 192.168.1.2 tcp dport 8080 counter jump nolimit
+
+  # A port range forwarded to one host, e.g. a container port range.
+  - chain: nat_prerouting
+    rules:
+      - tcp dport 30000-30100 counter dnat ip to 192.168.1.2
+
+  - chain: nat_postrouting
+    rules:
+      - ip daddr 192.168.1.2 tcp dport 30000-30100 counter masquerade
+
+  - chain: filter_forward
+    rules:
+      - ip daddr 192.168.1.2 tcp dport 30000-30100 counter jump nolimit

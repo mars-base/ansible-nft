@@ -138,4 +138,4 @@ nftables_rules:
 
 A jump to `nolimit` or `deny` is terminal, so a rate-limit or blocklist rule placed after an accept rule for the same port is never reached.
 
-More examples for every supported chain are in `group_vars/nftables/main.yml.example`.
+More examples are in the repository's `examples/` directory: `nftables_rules_full.yml` (every supported chain), `port_forwarding.yml` (DNAT + masquerade + FORWARD accept) and `kill_switch.yml` (wiring services to the `switch` chain).
