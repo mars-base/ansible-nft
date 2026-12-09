@@ -182,6 +182,16 @@ nftables_rules:
 
 The toggle lives in the live ruleset, not in `/etc/nftables.conf`, so a reload or the next role run restores the empty chain.
 
+## Embedding into another Ansible project
+
+To vendor this repository into a larger Ansible project, strip its git metadata so the outer project manages it as ordinary files. Run from the repository root:
+
+```bash
+rm -rf .git .gitignore
+```
+
+This is irreversible — push any unpushed commits first. If the outer project needs the ignore rules from `.gitignore` (for example `host_vars/`, `group_vars/nftables/main.yml`), copy them into the outer project's own `.gitignore`.
+
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE).
