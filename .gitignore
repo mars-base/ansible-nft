@@ -4,6 +4,8 @@ ansible.cfg
 
 # Live variable values (IP ranges, ports) - keep out of the repository
 group_vars/nftables/main.yml
+group_vars/nftables/whitelist.yml
+host_vars/
 
 # Sensitive configuration - use Ansible Vault instead
 host_vars/*/secrets.yaml
