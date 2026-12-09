@@ -56,24 +56,29 @@ This is irreversible — push any unpushed commits first. If the outer project n
 
 ## Quick start
 
+Create the local config files:
+
+```bash
+cp ansible.cfg.example ansible.cfg
+cp hosts.ini.example hosts.ini
+cp group_vars/nftables/main.yml.example group_vars/nftables/main.yml
+```
+
+Then:
+
 ```bash
 # 1. Install dependencies into .venv
 uv sync
 
-# 2. Create local config
-cp ansible.cfg.example ansible.cfg
-cp hosts.ini.example hosts.ini
-cp group_vars/nftables/main.yml.example group_vars/nftables/main.yml
-
-# 3. Add target hosts to hosts.ini
-# 4. Fill in group_vars/nftables/main.yml — at minimum nftables_ssh_sources,
+# 2. Add target hosts to hosts.ini
+# 3. Fill in group_vars/nftables/main.yml — at minimum nftables_ssh_sources,
 #    which must include the Ansible control node itself
 
-# 5. Syntax check and dry run
+# 4. Syntax check and dry run
 uv run ansible-playbook playbooks/nftables.yaml --syntax-check
 uv run ansible-playbook playbooks/nftables.yaml --check --diff
 
-# 6. Apply
+# 5. Apply
 uv run ansible-playbook playbooks/nftables.yaml
 
 # Target a subset of hosts
