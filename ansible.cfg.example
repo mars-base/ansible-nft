@@ -16,6 +16,9 @@ remote_port = 22
 transport = ssh
 # Number of hosts handled in parallel
 forks = 20
+# 10s is too tight when several hosts connect at once and sshd is slow to
+# send its banner; the failure shows up as "timed out during banner exchange"
+timeout = 30
 
 # Facts caching
 # smart: gather facts only when needed
@@ -48,3 +51,5 @@ scp_if_ssh = True
 # Enable pipelining to cut the number of SSH connections and speed up runs
 # Note: the target host must have requiretty disabled
 pipelining = True
+# Retry a failed connection (SSH exit code 255) before marking the host unreachable
+retries = 5
